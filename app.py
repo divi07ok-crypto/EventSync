@@ -1,4 +1,3 @@
-
 import os
 import secrets
 import webbrowser
@@ -41,8 +40,6 @@ load_dotenv()
 
 app = Flask(__name__)
 
-# Production-ல் SECRET_KEY environment variable கட்டாயம்.
-# Local development-ல் மட்டும் random key உருவாக்கப்படும்.
 secret_key = os.environ.get("SECRET_KEY")
 
 if not secret_key:
@@ -62,7 +59,6 @@ app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
 
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
-# Session cookie security
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = (
@@ -119,6 +115,7 @@ def generate_qr_code(registration_code):
             box_size=10,
             border=4
         )
+
         qr.add_data(registration_code)
         qr.make(fit=True)
 
@@ -126,6 +123,7 @@ def generate_qr_code(registration_code):
             fill_color="black",
             back_color="white"
         )
+
         image.save(filepath)
 
     return f"qrcodes/{filename}"
@@ -192,6 +190,7 @@ class Participant(db.Model):
         default=False,
         nullable=False
     )
+
     checked_in_at = db.Column(db.DateTime, nullable=True)
 
     checked_out = db.Column(
@@ -199,6 +198,7 @@ class Participant(db.Model):
         default=False,
         nullable=False
     )
+
     checked_out_at = db.Column(db.DateTime, nullable=True)
 
     __table_args__ = (
@@ -213,6 +213,9 @@ class Participant(db.Model):
 # ---------------- DATABASE MIGRATION ----------------
 
 def migrate_database():
+    if db.engine.dialect.name != "sqlite":
+        return
+
     connection = db.engine.raw_connection()
     conn = connection.driver_connection
 
@@ -323,6 +326,7 @@ def migrate_database():
         """)
 
         conn.execute("DROP TABLE participant")
+
         conn.execute(
             "ALTER TABLE participant_new RENAME TO participant"
         )
@@ -343,6 +347,7 @@ def migrate_database():
             conn.execute("PRAGMA foreign_keys=ON")
         except Exception:
             pass
+
         raise
 
     finally:
@@ -357,7 +362,9 @@ def login_required(route_function):
         if "user_id" not in session:
             flash("Please login first.", "error")
             return redirect(url_for("login"))
+
         return route_function(*args, **kwargs)
+
     return wrapper
 
 
@@ -377,7 +384,9 @@ def role_required(required_role):
                 return redirect(url_for("dashboard"))
 
             return route_function(*args, **kwargs)
+
         return wrapper
+
     return decorator
 
 
@@ -455,6 +464,7 @@ def signup():
                 "Account created successfully. Please login.",
                 "success"
             )
+
             return redirect(url_for("login"))
 
     return render_template("signup.html")
@@ -531,6 +541,7 @@ def download_certificate(participant_id):
             "both Check-In and Check-Out.",
             "error"
         )
+
         return redirect(url_for("participant_dashboard"))
 
     output = BytesIO()
@@ -655,10 +666,12 @@ def download_certificate(participant_id):
                 "%d-%m-%Y"
             )
         )
+
     elif participant.checked_out_at:
         certificate_date = convert_to_ist(
             participant.checked_out_at
         ).strftime("%d-%m-%Y")
+
     else:
         certificate_date = "Not available"
 
@@ -730,18 +743,23 @@ def download_certificate(participant_id):
 @role_required("organizer")
 def create_session():
     workshop = request.form.get("workshop", "").strip()
+
     session_name = request.form.get(
         "session_name", ""
     ).strip()
+
     date_value = request.form.get(
         "session_date", ""
     ).strip()
+
     start_value = request.form.get(
         "start_time", ""
     ).strip()
+
     end_value = request.form.get(
         "end_time", ""
     ).strip()
+
     capacity_value = request.form.get(
         "capacity", ""
     ).strip()
@@ -769,6 +787,7 @@ def create_session():
         start_time = time.fromisoformat(start_value)
         end_time = time.fromisoformat(end_value)
         capacity = int(capacity_value)
+
     except ValueError:
         flash("Please enter valid session details.", "error")
         return redirect(url_for("organizer_dashboard"))
@@ -807,6 +826,7 @@ def create_session():
         "Workshop session created successfully!",
         "success"
     )
+
     return redirect(url_for("organizer_dashboard"))
 
 
@@ -818,13 +838,17 @@ def register():
     name = request.form.get("name", "").strip()
     email = request.form.get("email", "").strip().lower()
     phone = request.form.get("phone", "").strip()
-    session_value = request.form.get("session_id", "").strip()
+
+    session_value = request.form.get(
+        "session_id", ""
+    ).strip()
 
     if not all([name, email, phone, session_value]):
         flash(
             "Please fill in all fields and select a session.",
             "error"
         )
+
         return redirect(url_for("participant_dashboard"))
 
     if email != session.get("user_email", "").lower():
@@ -832,6 +856,7 @@ def register():
             "Please use your logged-in email address.",
             "error"
         )
+
         return redirect(url_for("participant_dashboard"))
 
     if len(name) > 100 or len(email) > 120 or len(phone) > 20:
@@ -843,10 +868,12 @@ def register():
             "Please enter a valid 10-digit phone number.",
             "error"
         )
+
         return redirect(url_for("participant_dashboard"))
 
     try:
         session_id = int(session_value)
+
     except ValueError:
         flash("Invalid session selected.", "error")
         return redirect(url_for("participant_dashboard"))
@@ -861,18 +888,22 @@ def register():
 
         if selected_session is None:
             db.session.rollback()
+
             flash(
                 "Selected session does not exist.",
                 "error"
             )
+
             return redirect(url_for("participant_dashboard"))
 
         if selected_session.session_date < date.today():
             db.session.rollback()
+
             flash(
                 "Registration for this session is closed.",
                 "error"
             )
+
             return redirect(url_for("participant_dashboard"))
 
         existing = Participant.query.filter_by(
@@ -882,10 +913,12 @@ def register():
 
         if existing:
             db.session.rollback()
+
             flash(
                 "You are already registered for this session.",
                 "error"
             )
+
             return redirect(url_for("participant_dashboard"))
 
         registered_count = Participant.query.filter_by(
@@ -894,10 +927,12 @@ def register():
 
         if registered_count >= selected_session.capacity:
             db.session.rollback()
+
             flash(
                 "Sorry! This session is full.",
                 "error"
             )
+
             return redirect(url_for("participant_dashboard"))
 
         registration_code = (
@@ -920,13 +955,16 @@ def register():
 
     except Exception:
         db.session.rollback()
+
         app.logger.exception(
             "Participant registration failed"
         )
+
         flash(
             "Registration failed. Please try again.",
             "error"
         )
+
         return redirect(url_for("participant_dashboard"))
 
     return redirect(
@@ -954,6 +992,7 @@ def registration_success(code):
             "You cannot view another participant's registration.",
             "error"
         )
+
         return redirect(url_for("participant_dashboard"))
 
     qr_path = generate_qr_code(
@@ -987,6 +1026,7 @@ def volunteer_dashboard():
 
             if participant is None:
                 flash("Participant not found.", "error")
+
         else:
             flash(
                 "Please enter a registration code.",
@@ -1054,16 +1094,19 @@ def check_in(participant_id):
             "Participant has already checked in.",
             "error"
         )
+
         return redirect(url_for("volunteer_dashboard"))
 
     participant.checked_in = True
     participant.checked_in_at = datetime.utcnow()
+
     db.session.commit()
 
     flash(
         f"{participant.name} checked in successfully!",
         "success"
     )
+
     return redirect(url_for("volunteer_dashboard"))
 
 
@@ -1085,6 +1128,7 @@ def check_out(participant_id):
             "Participant must check in first.",
             "error"
         )
+
         return redirect(url_for("volunteer_dashboard"))
 
     if participant.checked_out:
@@ -1092,16 +1136,19 @@ def check_out(participant_id):
             "Participant has already checked out.",
             "error"
         )
+
         return redirect(url_for("volunteer_dashboard"))
 
     participant.checked_out = True
     participant.checked_out_at = datetime.utcnow()
+
     db.session.commit()
 
     flash(
         f"{participant.name} checked out successfully!",
         "success"
     )
+
     return redirect(url_for("volunteer_dashboard"))
 
 
@@ -1247,6 +1294,7 @@ def organizer_dashboard():
         participant_query = participant_query.filter_by(
             workshop=selected_workshop
         )
+
     else:
         selected_workshop = "All"
 
@@ -1353,10 +1401,12 @@ def export_attendance():
             fill_type="solid",
             fgColor="1F4E78"
         )
+
         cell.font = Font(
             bold=True,
             color="FFFFFF"
         )
+
         cell.alignment = Alignment(
             horizontal="center",
             vertical="center",
@@ -1365,6 +1415,7 @@ def export_attendance():
 
     def format_time(value):
         converted = convert_to_ist(value)
+
         return (
             converted.strftime("%d-%m-%Y %I:%M:%S %p")
             if converted else ""
@@ -1427,8 +1478,15 @@ def export_attendance_pdf():
     ).all()
 
     total = len(participants)
-    checked_in = sum(1 for p in participants if p.checked_in)
-    checked_out = sum(1 for p in participants if p.checked_out)
+
+    checked_in = sum(
+        1 for p in participants if p.checked_in
+    )
+
+    checked_out = sum(
+        1 for p in participants if p.checked_out
+    )
+
     pending = total - checked_in
 
     percentage = (
@@ -1482,6 +1540,7 @@ def export_attendance_pdf():
 
     def fmt(value):
         converted = convert_to_ist(value)
+
         return (
             converted.strftime("%d-%m-%Y %I:%M:%S %p")
             if converted else "-"
@@ -1667,6 +1726,7 @@ def create_volunteer():
             "Please fill in all volunteer details.",
             "error"
         )
+
         return redirect(url_for("organizer_dashboard"))
 
     if len(password) < 6:
@@ -1674,6 +1734,7 @@ def create_volunteer():
             "Password must contain at least 6 characters.",
             "error"
         )
+
         return redirect(url_for("organizer_dashboard"))
 
     if User.query.filter_by(email=email).first():
@@ -1681,6 +1742,7 @@ def create_volunteer():
             "This email is already registered.",
             "error"
         )
+
         return redirect(url_for("organizer_dashboard"))
 
     volunteer = User(
@@ -1697,6 +1759,7 @@ def create_volunteer():
         f"Volunteer account created successfully for {name}!",
         "success"
     )
+
     return redirect(url_for("organizer_dashboard"))
 
 
@@ -1706,10 +1769,12 @@ def create_volunteer():
 @login_required
 def logout():
     session.clear()
+
     flash(
         "You have logged out successfully.",
         "success"
     )
+
     return redirect(url_for("login"))
 
 
@@ -1720,21 +1785,19 @@ def create_default_organizer():
         email="admin@eventsync.com"
     ).first()
 
-    # ஏற்கனவே Organizer இருந்தால் எதுவும் மாற்றப்படாது.
     if organizer:
         print("Existing Organizer Account Found.")
         return
 
-    # புதிய database-ல் Organizer உருவாக்க environment values தேவை.
     admin_email = os.environ.get("DEFAULT_ADMIN_EMAIL")
     admin_password = os.environ.get("DEFAULT_ADMIN_PASSWORD")
 
     if not admin_email or not admin_password:
         print(
             "Default Organizer was not created. "
-            "Set DEFAULT_ADMIN_EMAIL and DEFAULT_ADMIN_PASSWORD "
-            "in your .env file."
+            "Set DEFAULT_ADMIN_EMAIL and DEFAULT_ADMIN_PASSWORD."
         )
+
         return
 
     if len(admin_password) < 12:
@@ -1742,6 +1805,7 @@ def create_default_organizer():
             "Default Organizer was not created. "
             "Admin password must contain at least 12 characters."
         )
+
         return
 
     organizer = User(
@@ -1758,15 +1822,25 @@ def create_default_organizer():
     print(f"Email: {admin_email}")
 
 
-# ---------------- RUN APPLICATION ----------------
+# ---------------- DATABASE INITIALIZATION ----------------
 
-if __name__ == "__main__":
+def initialize_database():
     with app.app_context():
         db.create_all()
-        migrate_database()
+
+        if db.engine.dialect.name == "sqlite":
+            migrate_database()
+
         create_default_organizer()
 
     print("Database ready.")
+
+
+# ---------------- RUN APPLICATION ----------------
+
+if __name__ == "__main__":
+
+    initialize_database()
 
     if os.environ.get("OPEN_BROWSER", "true").lower() == "true":
         Timer(
@@ -1784,3 +1858,7 @@ if __name__ == "__main__":
         debug=debug_mode,
         use_reloader=False
     )
+
+else:
+    # Render / Gunicorn import pannumbodhu database initialize aagum.
+    initialize_database()
