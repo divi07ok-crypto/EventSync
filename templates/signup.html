@@ -1,0 +1,60 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up | EventSync</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Arial, sans-serif; background: #10172a; min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+        .card { background: white; width: 100%; max-width: 440px; padding: 35px; border-radius: 15px; }
+        h1 { color: #7856f5; text-align: center; margin-bottom: 10px; }
+        .subtitle { color: #7d879d; text-align: center; margin-bottom: 25px; }
+        label { display: block; margin: 15px 0 8px; font-weight: bold; font-size: 14px; }
+        input { width: 100%; padding: 13px; border: 1px solid #dfe3ed; border-radius: 7px; }
+        button { width: 100%; margin-top: 23px; padding: 14px; background: #7856f5; color: white; border: 0; border-radius: 7px; font-weight: bold; cursor: pointer; }
+        .link { text-align: center; margin-top: 20px; font-size: 14px; }
+        a { color: #7856f5; text-decoration: none; font-weight: bold; }
+        .alert { padding: 11px; margin-bottom: 10px; border-radius: 7px; font-size: 13px; }
+        .success { background: #e5f8ed; color: #176b3a; }
+        .error { background: #ffe9e9; color: #a32626; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>EventSync</h1>
+    <p class="subtitle">Create your participant account.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="alert {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('signup') }}">
+
+        <label>Full Name</label>
+        <input type="text" name="name" placeholder="Enter your name" required>
+
+        <label>Email Address</label>
+        <input type="email" name="email" placeholder="Enter your email" required>
+
+        <label>Password</label>
+        <input type="password" name="password" placeholder="Minimum 6 characters" minlength="6" required>
+
+        <label>Confirm Password</label>
+        <input type="password" name="confirm_password" placeholder="Confirm your password" required>
+
+        <button type="submit">Create Account →</button>
+    </form>
+
+    <div class="link">
+        Already have an account?
+        <a href="{{ url_for('login') }}">Login</a>
+    </div>
+</div>
+
+</body>
+</html>

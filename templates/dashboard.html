@@ -1,0 +1,991 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EventSync | Dashboard</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: #f4f7fb;
+            color: #1e293b;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 22px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h2 { font-family: 'Manrope', sans-serif; }
+
+        header a {
+            background: #ef4444;
+            color: white;
+            padding: 10px 18px;
+            text-decoration: none;
+            border-radius: 8px;
+        }
+
+        .container {
+            width: 88%;
+            max-width: 1250px;
+            margin: 35px auto;
+        }
+
+        h1, h2, h3 { font-family: 'Manrope', sans-serif; }
+        h1 { margin-bottom: 8px; }
+        .subtitle { color: #64748b; margin-bottom: 25px; }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 14px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.05);
+        }
+
+        .panel h2 { color: #172554; margin-bottom: 18px; }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 18px;
+            margin: 25px 0;
+        }
+
+        .stat {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.04);
+        }
+
+        .stat p {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .stat h2 { font-size: 27px; color: #1d4ed8; }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin: 13px 0 7px;
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 9px;
+            background: white;
+            font-size: 14px;
+            font-family: inherit;
+            color: #1e293b;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+        }
+
+        select { cursor: pointer; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 5px 20px;
+        }
+
+        .form-note { color: #64748b; font-size: 13px; margin-bottom: 12px; }
+
+        .capacity-note {
+            display: block;
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        button, .btn {
+            display: inline-block;
+            border: none;
+            background: #2563eb;
+            color: white;
+            padding: 12px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 700;
+            text-decoration: none;
+            margin-top: 15px;
+            font-family: inherit;
+        }
+
+        button:hover, .btn:hover { background: #1d4ed8; }
+        .btn-green { background: #15803d; }
+        .btn-green:hover { background: #166534; }
+        .btn-red { background: #dc2626; }
+        .btn-red:hover { background: #b91c1c; }
+
+        .flash {
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .flash.error { background: #fee2e2; color: #991b1b; }
+        .flash.success { background: #dcfce7; color: #166534; }
+
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th, td {
+            padding: 13px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+        }
+
+        th { background: #eff6ff; color: #1e3a8a; }
+
+        .status {
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .active { background: #dcfce7; color: #166534; }
+        .pending { background: #fef3c7; color: #92400e; }
+
+        .participant-card {
+            background: #f8fafc;
+            padding: 18px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            margin-top: 18px;
+        }
+
+        .participant-card p { margin: 9px 0; font-size: 14px; }
+
+        .export-links { display: flex; flex-wrap: wrap; gap: 10px; }
+
+        #qr-reader {
+            width: 100%;
+            max-width: 450px;
+            margin-top: 15px;
+        }
+
+        .scanner-note {
+            color: #64748b;
+            font-size: 13px;
+            margin-top: 8px;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 340px;
+            margin: 20px 0 35px;
+        }
+
+        .pie-container {
+            position: relative;
+            width: 100%;
+            max-width: 450px;
+            height: 300px;
+            margin: 20px auto 35px;
+        }
+
+        .analytics-heading {
+            margin-top: 28px;
+            color: #1e3a8a;
+        }
+
+        .search-result-count {
+            margin: 25px 0 15px;
+            color: #172554;
+        }
+
+        @media(max-width: 700px) {
+            .container { width: 93%; }
+            .form-grid { grid-template-columns: 1fr; }
+            header { padding: 18px 5%; }
+            .panel { padding: 18px; }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>EventSync</h2>
+    <a href="{{ url_for('logout') }}">Logout</a>
+</header>
+
+<div class="container">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    {% if session.get('role') == 'organizer' or role == 'Organizer' %}
+
+        <h1>Welcome, EventSync Admin!</h1>
+        <p class="subtitle">Organizer Dashboard</p>
+
+        <div class="stats">
+            <div class="stat"><p>Total Registrations</p><h2>{{ total_participants }}</h2></div>
+            <div class="stat"><p>Total Check-Ins</p><h2>{{ total_checked_in }}</h2></div>
+            <div class="stat"><p>Total Check-Outs</p><h2>{{ total_checked_out }}</h2></div>
+            <div class="stat"><p>Pending Check-Ins</p><h2>{{ total_pending }}</h2></div>
+            <div class="stat"><p>Attendance Percentage</p><h2>{{ attendance_percentage }}%</h2></div>
+        </div>
+
+        <!-- CREATE WORKSHOP SESSION -->
+
+        <div class="panel">
+            <h2>Create Workshop Session</h2>
+            <p class="form-note">Select a workshop and session details.</p>
+
+            <form action="{{ url_for('create_session') }}" method="POST">
+                <div class="form-grid">
+                    <div>
+                        <label>Select Workshop</label>
+                        <select name="workshop" required>
+                            <option value="" selected disabled>Choose workshop</option>
+                            {% for workshop in workshops %}
+                                <option value="{{ workshop }}">{{ workshop }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Select Session</label>
+                        <select name="session_name" required>
+                            <option value="" selected disabled>Choose session</option>
+                            <option value="Morning Session (FN)">Morning Session (FN)</option>
+                            <option value="Afternoon Session (AN)">Afternoon Session (AN)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Session Date</label>
+                        <input type="date" name="session_date" min="{{ today }}" required>
+                    </div>
+
+                    <div>
+                        <label>Maximum Seats</label>
+                        <input type="number" name="capacity" min="1" max="10000" step="1" placeholder="Example: 50" required>
+                        <small class="capacity-note">Enter maximum number of participants.</small>
+                    </div>
+
+                    <div>
+                        <label>Start Time</label>
+                        <input type="time" name="start_time" required>
+                    </div>
+
+                    <div>
+                        <label>End Time</label>
+                        <input type="time" name="end_time" required>
+                    </div>
+                </div>
+                <button type="submit">Create Session</button>
+            </form>
+        </div>
+
+        <!-- WORKSHOP SESSION DETAILS -->
+
+        <div class="panel">
+            <h2>Workshop Session Details</h2>
+
+            {% if session_reports %}
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Workshop</th><th>Session</th><th>Date</th>
+                                <th>Time</th><th>Capacity</th><th>Registered</th>
+                                <th>Remaining Seats</th><th>Check-Ins</th><th>Check-Outs</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for report in session_reports %}
+                                <tr>
+                                    <td>{{ report.session.workshop }}</td>
+                                    <td>{{ report.session.session_name }}</td>
+                                    <td>{{ report.session.session_date.strftime('%d-%m-%Y') }}</td>
+                                    <td>
+                                        {{ report.session.start_time.strftime('%I:%M %p') }} -
+                                        {{ report.session.end_time.strftime('%I:%M %p') }}
+                                    </td>
+                                    <td>{{ report.session.capacity }}</td>
+                                    <td>{{ report.registrations }}</td>
+                                    <td>{{ report.remaining }}</td>
+                                    <td>{{ report.checked_in }}</td>
+                                    <td>{{ report.checked_out }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p>No sessions created yet.</p>
+            {% endif %}
+        </div>
+
+        <!-- WORKSHOP-WISE ATTENDANCE REPORT -->
+
+        <div class="panel">
+            <h2>Workshop-wise Attendance Report</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Workshop</th><th>Registrations</th><th>Check-Ins</th>
+                            <th>Check-Outs</th><th>Pending</th><th>Attendance %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for report in workshop_reports %}
+                            <tr>
+                                <td>{{ report.workshop }}</td>
+                                <td>{{ report.registrations }}</td>
+                                <td>{{ report.checked_in }}</td>
+                                <td>{{ report.checked_out }}</td>
+                                <td>{{ report.pending }}</td>
+                                <td>{{ report.percentage }}%</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- ATTENDANCE ANALYTICS -->
+
+        <div class="panel">
+            <h2>Attendance Analytics & Charts</h2>
+            <p class="form-note">
+                Visual analysis of workshop and session attendance.
+            </p>
+
+            <label for="analyticsWorkshop">Filter by Workshop</label>
+            <select id="analyticsWorkshop">
+                <option value="All">All Workshops</option>
+                {% for workshop in workshops %}
+                    <option value="{{ workshop }}">{{ workshop }}</option>
+                {% endfor %}
+            </select>
+
+            <h3 class="analytics-heading">Workshop-wise Attendance</h3>
+            <div class="chart-container">
+                <canvas id="workshopChart"></canvas>
+            </div>
+
+            <h3 class="analytics-heading">Check-In vs Pending</h3>
+            <div class="pie-container">
+                <canvas id="attendancePieChart"></canvas>
+            </div>
+
+            <h3 class="analytics-heading">Session-wise Attendance</h3>
+            <div class="chart-container">
+                <canvas id="sessionChart"></canvas>
+            </div>
+        </div>
+
+        <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const workshopLabels = {{ chart_labels | tojson }};
+            const registrations = {{ chart_registrations | tojson }};
+            const checkins = {{ chart_checkins | tojson }};
+            const checkouts = {{ chart_checkouts | tojson }};
+            const sessionData = {{ session_chart_data | tojson }};
+
+            const filter = document.getElementById("analyticsWorkshop");
+
+            if (typeof Chart === "undefined") {
+                console.error("Chart.js could not be loaded.");
+                return;
+            }
+
+            const workshopChart = new Chart(
+                document.getElementById("workshopChart"),
+                {
+                    type: "bar",
+                    data: {
+                        labels: workshopLabels,
+                        datasets: [
+                            {
+                                label: "Registrations",
+                                data: registrations,
+                                backgroundColor: "#2563eb"
+                            },
+                            {
+                                label: "Check-Ins",
+                                data: checkins,
+                                backgroundColor: "#16a34a"
+                            },
+                            {
+                                label: "Check-Outs",
+                                data: checkouts,
+                                backgroundColor: "#f59e0b"
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: { precision: 0 }
+                            }
+                        }
+                    }
+                }
+            );
+
+            const attendancePieChart = new Chart(
+                document.getElementById("attendancePieChart"),
+                {
+                    type: "doughnut",
+                    data: {
+                        labels: ["Checked In", "Pending"],
+                        datasets: [{
+                            data: [
+                                {{ total_checked_in }},
+                                {{ total_pending }}
+                            ],
+                            backgroundColor: ["#16a34a", "#f59e0b"]
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false
+                    }
+                }
+            );
+
+            const sessionChart = new Chart(
+                document.getElementById("sessionChart"),
+                {
+                    type: "bar",
+                    data: {
+                        labels: sessionData.map(item => item.label),
+                        datasets: [
+                            {
+                                label: "Registrations",
+                                data: sessionData.map(item => item.registrations),
+                                backgroundColor: "#2563eb"
+                            },
+                            {
+                                label: "Check-Ins",
+                                data: sessionData.map(item => item.checked_in),
+                                backgroundColor: "#16a34a"
+                            },
+                            {
+                                label: "Check-Outs",
+                                data: sessionData.map(item => item.checked_out),
+                                backgroundColor: "#f59e0b"
+                            }
+                        ]
+                    },
+                    options: {
+                        indexAxis: "y",
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                ticks: { precision: 0 }
+                            }
+                        }
+                    }
+                }
+            );
+
+            filter.addEventListener("change", function () {
+                const selected = this.value;
+
+                const indexes = workshopLabels
+                    .map((name, index) => ({ name, index }))
+                    .filter(item =>
+                        selected === "All" || item.name === selected
+                    )
+                    .map(item => item.index);
+
+                workshopChart.data.labels =
+                    indexes.map(i => workshopLabels[i]);
+
+                workshopChart.data.datasets[0].data =
+                    indexes.map(i => registrations[i]);
+
+                workshopChart.data.datasets[1].data =
+                    indexes.map(i => checkins[i]);
+
+                workshopChart.data.datasets[2].data =
+                    indexes.map(i => checkouts[i]);
+
+                workshopChart.update();
+
+                const filteredSessions = sessionData.filter(item =>
+                    selected === "All" || item.workshop === selected
+                );
+
+                sessionChart.data.labels =
+                    filteredSessions.map(item => item.label);
+
+                sessionChart.data.datasets[0].data =
+                    filteredSessions.map(item => item.registrations);
+
+                sessionChart.data.datasets[1].data =
+                    filteredSessions.map(item => item.checked_in);
+
+                sessionChart.data.datasets[2].data =
+                    filteredSessions.map(item => item.checked_out);
+
+                sessionChart.update();
+
+                const filteredRegistrations = indexes.reduce(
+                    (sum, i) => sum + registrations[i], 0
+                );
+
+                const filteredCheckins = indexes.reduce(
+                    (sum, i) => sum + checkins[i], 0
+                );
+
+                attendancePieChart.data.datasets[0].data = [
+                    filteredCheckins,
+                    filteredRegistrations - filteredCheckins
+                ];
+
+                attendancePieChart.update();
+            });
+
+        });
+        </script>
+
+        <!-- END ATTENDANCE ANALYTICS -->
+
+        <!-- PARTICIPANT SEARCH & FILTER -->
+
+        <div class="panel">
+            <h2>Participant Search & Filter</h2>
+            <p class="form-note">
+                Search participants by name, email or registration code.
+                Filter by workshop, session and attendance status.
+            </p>
+
+            <form method="GET" action="{{ url_for('organizer_dashboard') }}">
+
+                <div class="form-grid">
+                    <div>
+                        <label for="participantSearch">Search Participant</label>
+                        <input
+                            type="text"
+                            id="participantSearch"
+                            name="search"
+                            value="{{ search_text }}"
+                            placeholder="Enter name, email or registration code"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="workshopFilter">Filter by Workshop</label>
+                        <select id="workshopFilter" name="workshop_filter">
+                            <option value="All"
+                                {% if selected_workshop == 'All' %}selected{% endif %}>
+                                All Workshops
+                            </option>
+
+                            {% for workshop in workshops %}
+                                <option value="{{ workshop }}"
+                                    {% if selected_workshop == workshop %}selected{% endif %}>
+                                    {{ workshop }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="sessionFilter">Filter by Session</label>
+                        <select id="sessionFilter" name="session_filter">
+                            <option value="All"
+                                {% if selected_session == 'All' %}selected{% endif %}>
+                                All Sessions
+                            </option>
+
+                            <option value="Morning Session (FN)"
+                                {% if selected_session == 'Morning Session (FN)' %}selected{% endif %}>
+                                Morning Session (FN)
+                            </option>
+
+                            <option value="Afternoon Session (AN)"
+                                {% if selected_session == 'Afternoon Session (AN)' %}selected{% endif %}>
+                                Afternoon Session (AN)
+                            </option>
+
+                            <option value="unassigned"
+                                {% if selected_session == 'unassigned' %}selected{% endif %}>
+                                Session Not Assigned
+                            </option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="statusFilter">Filter by Attendance</label>
+                        <select id="statusFilter" name="status_filter">
+                            <option value="All"
+                                {% if selected_status == 'All' %}selected{% endif %}>
+                                All Participants
+                            </option>
+
+                            <option value="checked_in"
+                                {% if selected_status == 'checked_in' %}selected{% endif %}>
+                                Checked-In
+                            </option>
+
+                            <option value="pending"
+                                {% if selected_status == 'pending' %}selected{% endif %}>
+                                Pending Check-In
+                            </option>
+
+                            <option value="checked_out"
+                                {% if selected_status == 'checked_out' %}selected{% endif %}>
+                                Checked-Out
+                            </option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit">Search & Filter</button>
+
+                <a class="btn btn-red"
+                   href="{{ url_for('organizer_dashboard') }}">
+                    Clear Filters
+                </a>
+            </form>
+
+            <h3 class="search-result-count">
+                Search Results ({{ filtered_participants|length }})
+            </h3>
+
+            {% if filtered_participants %}
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Participant Name</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Workshop</th>
+                                <th>Session</th>
+                                <th>Registration Code</th>
+                                <th>Check-In</th>
+                                <th>Check-Out</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for p in filtered_participants %}
+                                <tr>
+                                    <td>{{ p.name }}</td>
+                                    <td>{{ p.email }}</td>
+                                    <td>{{ p.phone }}</td>
+                                    <td>{{ p.workshop }}</td>
+
+                                    <td>
+                                        {% if p.workshop_session %}
+                                            {{ p.workshop_session.session_name }}
+                                        {% else %}
+                                            Session Not Assigned
+                                        {% endif %}
+                                    </td>
+
+                                    <td>{{ p.registration_code }}</td>
+
+                                    <td>
+                                        {% if p.checked_in %}
+                                            <span class="status active">Checked In</span>
+                                        {% else %}
+                                            <span class="status pending">Pending</span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if p.checked_out %}
+                                            <span class="status active">Checked Out</span>
+                                        {% else %}
+                                            <span class="status pending">Not Checked Out</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p style="margin-top: 15px; color: #64748b;">
+                    No participants found matching your search or filters.
+                </p>
+            {% endif %}
+        </div>
+
+        <!-- END PARTICIPANT SEARCH & FILTER -->
+
+        <!-- EXPORT ATTENDANCE REPORT -->
+
+        <div class="panel">
+            <h2>Export Attendance Report</h2>
+            <div class="export-links">
+                <a class="btn btn-green" href="{{ url_for('export_attendance') }}">Download Excel</a>
+                <a class="btn btn-red" href="{{ url_for('export_attendance_pdf') }}">Download PDF</a>
+            </div>
+        </div>
+
+        <!-- CREATE VOLUNTEER ACCOUNT -->
+
+        <div class="panel">
+            <h2>Create Volunteer Account</h2>
+            <p class="form-note">Create login credentials for event volunteers.</p>
+
+            <form action="{{ url_for('create_volunteer') }}" method="POST">
+                <label>Volunteer Name</label>
+                <input type="text" name="name" placeholder="Enter volunteer name" required>
+
+                <label>Volunteer Email</label>
+                <input type="email" name="email" placeholder="Enter volunteer email" required>
+
+                <label>Password</label>
+                <input type="password" name="password" minlength="6" placeholder="Minimum 6 characters" required>
+
+                <button type="submit">Create Volunteer</button>
+            </form>
+        </div>
+
+    {% else %}
+
+        <!-- VOLUNTEER DASHBOARD -->
+
+        <h1>Welcome, {{ user_name }}!</h1>
+        <p class="subtitle">Volunteer Dashboard</p>
+
+        <div class="stats">
+            <div class="stat">
+                <p>Volunteer Access</p>
+                <h2><span class="status active">Active</span></h2>
+            </div>
+            <div class="stat"><p>Total Check-Ins</p><h2>{{ total_checked_in }}</h2></div>
+            <div class="stat"><p>Total Check-Outs</p><h2>{{ total_checked_out }}</h2></div>
+        </div>
+
+        <div class="panel">
+            <h2>Scan Participant QR Code</h2>
+            <p>Allow camera access and scan the participant's registration QR code.</p>
+
+            <button type="button" id="startScanner">Start QR Scanner</button>
+            <button type="button" id="stopScanner" class="btn-red" style="display:none;">Stop Scanner</button>
+
+            <div id="qr-reader"></div>
+            <p class="scanner-note" id="scannerMessage">
+                Camera scanning works on localhost or a secure HTTPS website.
+            </p>
+        </div>
+
+        <div class="panel">
+            <h2>Participant Check-In / Check-Out</h2>
+            <p>Enter the participant's registration code or scan the QR code.</p>
+
+            <form method="POST" action="{{ url_for('volunteer_dashboard') }}" id="searchForm">
+                <label>Registration Code</label>
+                <input
+                    type="text"
+                    id="registrationCode"
+                    name="registration_code"
+                    value="{{ searched_code or '' }}"
+                    placeholder="Example: ES1234ABCD"
+                    required
+                >
+                <button type="submit">Search Participant</button>
+            </form>
+
+            {% if participant %}
+                <div class="participant-card">
+                    <h3>Participant Details</h3>
+
+                    <p><strong>Name:</strong> {{ participant.name }}</p>
+                    <p><strong>Email:</strong> {{ participant.email }}</p>
+                    <p><strong>Phone:</strong> {{ participant.phone }}</p>
+                    <p><strong>Workshop:</strong> {{ participant.workshop }}</p>
+                    <p><strong>Registration Code:</strong> {{ participant.registration_code }}</p>
+
+                    {% if participant.workshop_session %}
+                        <p><strong>Session:</strong> {{ participant.workshop_session.session_name }}</p>
+                        <p><strong>Session Date:</strong> {{ participant.workshop_session.session_date.strftime('%d-%m-%Y') }}</p>
+                    {% endif %}
+
+                    <p>
+                        <strong>Check-In:</strong>
+                        {% if participant.checked_in %}
+                            <span class="status active">Checked In</span>
+                        {% else %}
+                            <span class="status pending">Pending</span>
+                        {% endif %}
+                    </p>
+
+                    <p>
+                        <strong>Check-Out:</strong>
+                        {% if participant.checked_out %}
+                            <span class="status active">Checked Out</span>
+                        {% else %}
+                            <span class="status pending">Not Checked Out</span>
+                        {% endif %}
+                    </p>
+
+                    {% if not participant.checked_in %}
+                        <form method="POST" action="{{ url_for('check_in', participant_id=participant.id) }}">
+                            <button type="submit">Check In Participant</button>
+                        </form>
+                    {% elif not participant.checked_out %}
+                        <form method="POST" action="{{ url_for('check_out', participant_id=participant.id) }}">
+                            <button class="btn-red" type="submit">Check Out Participant</button>
+                        </form>
+                    {% else %}
+                        <p class="status active">Attendance Completed</p>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+
+        <script>
+            let html5QrCode = null;
+
+            const startButton = document.getElementById("startScanner");
+            const stopButton = document.getElementById("stopScanner");
+            const scannerMessage = document.getElementById("scannerMessage");
+            const registrationInput = document.getElementById("registrationCode");
+            const searchForm = document.getElementById("searchForm");
+
+            startButton.addEventListener("click", async function () {
+                if (typeof Html5Qrcode === "undefined") {
+                    scannerMessage.textContent =
+                        "QR scanner library could not load. Check your internet connection.";
+                    return;
+                }
+
+                try {
+                    html5QrCode = new Html5Qrcode("qr-reader");
+
+                    const cameras = await Html5Qrcode.getCameras();
+
+                    if (!cameras || cameras.length === 0) {
+                        scannerMessage.textContent = "No camera found on this device.";
+                        return;
+                    }
+
+                    const cameraId = cameras[0].id;
+
+                    await html5QrCode.start(
+                        cameraId,
+                        { fps: 10, qrbox: { width: 250, height: 250 } },
+                        async function (decodedText) {
+                            const code = decodedText.trim().toUpperCase();
+
+                            if (!/^ES[A-F0-9]{8}$/.test(code)) {
+                                scannerMessage.textContent =
+                                    "Invalid EventSync QR code. Please scan a valid participant QR.";
+                                return;
+                            }
+
+                            try {
+                                const response = await fetch(
+                                    "{{ url_for('verify_qr', code='__CODE__') }}".replace(
+                                        "__CODE__", encodeURIComponent(code)
+                                    )
+                                );
+
+                                const result = await response.json();
+
+                                if (!response.ok || !result.valid) {
+                                    scannerMessage.textContent =
+                                        result.message || "QR code verification failed.";
+                                    return;
+                                }
+
+                                registrationInput.value = result.registration_code;
+                                scannerMessage.textContent =
+                                    "Verified: " + result.name + ". Loading participant details...";
+
+                                await html5QrCode.stop();
+                                html5QrCode.clear();
+
+                                startButton.style.display = "inline-block";
+                                stopButton.style.display = "none";
+
+                                searchForm.submit();
+
+                            } catch (error) {
+                                scannerMessage.textContent =
+                                    "Unable to verify QR code. Please try again.";
+                            }
+                        },
+                        function () {}
+                    );
+
+                    startButton.style.display = "none";
+                    stopButton.style.display = "inline-block";
+                    scannerMessage.textContent =
+                        "Camera is active. Point it at a participant QR code.";
+
+                } catch (error) {
+                    scannerMessage.textContent =
+                        "Could not start camera. Please allow camera permission and try again.";
+                }
+            });
+
+            stopButton.addEventListener("click", async function () {
+                if (html5QrCode) {
+                    try {
+                        await html5QrCode.stop();
+                        html5QrCode.clear();
+                    } catch (error) {}
+                }
+
+                startButton.style.display = "inline-block";
+                stopButton.style.display = "none";
+                scannerMessage.textContent = "Scanner stopped.";
+            });
+        </script>
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>

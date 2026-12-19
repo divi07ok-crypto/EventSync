@@ -1,0 +1,634 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EventSync | Participant Dashboard</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: #f4f7fb;
+            color: #172554;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            padding: 20px 7%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h2 { font-family: 'Manrope', sans-serif; }
+
+        .logout {
+            background: #ef4444;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 7px;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .container {
+            width: 86%;
+            max-width: 1200px;
+            margin: 35px auto;
+        }
+
+        .welcome { margin-bottom: 25px; }
+
+        .welcome h1 {
+            font-family: 'Manrope', sans-serif;
+            font-size: 28px;
+            margin-bottom: 7px;
+        }
+
+        .welcome p { color: #64748b; }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 22px;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px rgba(15, 23, 42, 0.06);
+            margin-bottom: 22px;
+        }
+
+        .panel h2 {
+            font-family: 'Manrope', sans-serif;
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin: 15px 0 7px;
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 14px;
+            background: white;
+            color: #172554;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #2563eb;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 22px;
+        }
+
+        button:hover { background: #1d4ed8; }
+
+        button:disabled {
+            background: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        .session-info {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            padding: 13px;
+            border-radius: 8px;
+            margin-top: 15px;
+            color: #1e40af;
+            font-size: 13px;
+            line-height: 1.8;
+            display: none;
+        }
+
+        .registration-item, .history-card {
+            border: 1px solid #e2e8f0;
+            padding: 15px;
+            border-radius: 9px;
+            margin-bottom: 12px;
+        }
+
+        .registration-item h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .registration-item p, .history-card p {
+            font-size: 13px;
+            color: #64748b;
+            margin-top: 5px;
+        }
+
+        .code {
+            display: inline-block;
+            background: #eff6ff;
+            color: #1d4ed8;
+            padding: 6px 10px;
+            border-radius: 5px;
+            font-weight: 700;
+            margin-top: 10px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .completed { background: #dcfce7; color: #166534; }
+        .pending { background: #fef3c7; color: #92400e; }
+
+        .flash {
+            padding: 12px 15px;
+            border-radius: 7px;
+            margin-bottom: 15px;
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .empty { color: #64748b; font-size: 14px; }
+
+        .qr-box {
+            margin-top: 14px;
+            padding: 14px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 9px;
+            text-align: center;
+        }
+
+        .qr-box img {
+            width: 160px;
+            height: 160px;
+            object-fit: contain;
+            display: block;
+            margin: 10px auto;
+        }
+
+        .qr-box p {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        /* CERTIFICATE STYLES */
+
+        .certificate-btn {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 11px 16px;
+            background: #15803d;
+            color: white;
+            border-radius: 7px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .certificate-btn:hover {
+            background: #166534;
+        }
+
+        .certificate-pending {
+            margin-top: 13px;
+            padding: 10px;
+            background: #fef3c7;
+            color: #92400e;
+            border-radius: 7px;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+
+        @media(max-width: 800px) {
+            .content-grid { grid-template-columns: 1fr; }
+            .container { width: 92%; }
+            header { padding: 18px 4%; }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>EventSync</h2>
+    <a href="{{ url_for('logout') }}" class="logout">Logout</a>
+</header>
+
+<div class="container">
+
+    <div class="welcome">
+        <h1>Welcome, {{ user_name }}!</h1>
+        <p>Register for workshops and manage your attendance.</p>
+    </div>
+
+    {% with messages = get_flashed_messages() %}
+        {% for message in messages %}
+            <div class="flash">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="content-grid">
+
+        <!-- WORKSHOP REGISTRATION -->
+
+        <div class="panel">
+            <h2>Workshop Registration</h2>
+
+            <form action="{{ url_for('register') }}" method="POST">
+
+                <label>Participant Name</label>
+                <input
+                    type="text"
+                    name="name"
+                    value="{{ user_name }}"
+                    maxlength="100"
+                    required
+                >
+
+                <label>Email</label>
+                <input
+                    type="email"
+                    name="email"
+                    value="{{ session.get('user_email', '') }}"
+                    readonly
+                    required
+                >
+
+                <label>Phone</label>
+                <input
+                    type="tel"
+                    name="phone"
+                    placeholder="Enter your phone number"
+                    pattern="[0-9]{10}"
+                    maxlength="10"
+                    required
+                >
+
+                <label>Select Workshop</label>
+
+                <select id="workshopSelect" required>
+                    <option value="">-- Select Workshop --</option>
+
+                    {% for workshop in workshops %}
+                        <option value="{{ workshop }}">
+                            {{ workshop }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <label>Select Session</label>
+
+                <select name="session_id" id="sessionSelect" required disabled>
+                    <option value="">-- Select Session --</option>
+
+                    {% for item in available_sessions %}
+                        <option
+                            value="{{ item.id }}"
+                            data-workshop="{{ item.workshop }}"
+                            data-name="{{ item.session_name }}"
+                            data-date="{{ item.session_date.strftime('%d-%m-%Y') }}"
+                            data-start="{{ item.start_time.strftime('%I:%M %p') }}"
+                            data-end="{{ item.end_time.strftime('%I:%M %p') }}"
+                            data-capacity="{{ item.capacity }}"
+                            data-registered="{{ item.participants|length }}"
+                        >
+                            {{ item.session_name }} - {{ item.session_date.strftime('%d-%m-%Y') }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <div class="session-info" id="sessionInfo"></div>
+
+                <button type="submit" id="registerButton" disabled>
+                    Register Now
+                </button>
+
+            </form>
+        </div>
+
+        <!-- MY REGISTRATIONS -->
+
+        <div class="panel">
+            <h2>My Registrations</h2>
+
+            {% if registrations %}
+
+                {% for item in registrations %}
+
+                    <div class="registration-item">
+
+                        <h3>{{ item.workshop }}</h3>
+
+                        {% if item.workshop_session %}
+
+                            <p>
+                                <strong>Session:</strong>
+                                {{ item.workshop_session.session_name }}
+                            </p>
+
+                            <p>
+                                <strong>Date:</strong>
+                                {{ item.workshop_session.session_date.strftime('%d-%m-%Y') }}
+                            </p>
+
+                            <p>
+                                <strong>Time:</strong>
+                                {{ item.workshop_session.start_time.strftime('%I:%M %p') }}
+                                -
+                                {{ item.workshop_session.end_time.strftime('%I:%M %p') }}
+                            </p>
+
+                        {% else %}
+
+                            <p>
+                                <strong>Session:</strong>
+                                Session Not Assigned
+                            </p>
+
+                        {% endif %}
+
+                        <p>
+                            <strong>Participant:</strong>
+                            {{ item.name }}
+                        </p>
+
+                        <span class="code">
+                            {{ item.registration_code }}
+                        </span>
+
+                        <!-- QR CODE -->
+
+                        <div class="qr-box">
+
+                            <strong>Your Attendance QR Code</strong>
+
+                            <img
+                                src="{{ url_for('static', filename='qrcodes/' ~ item.registration_code ~ '.png') }}"
+                                alt="Attendance QR Code"
+                            >
+
+                            <p>
+                                Show this QR code to the volunteer at the event entrance.
+                            </p>
+
+                        </div>
+
+                        <!-- CERTIFICATE DOWNLOAD -->
+
+                        {% if item.checked_in and item.checked_out %}
+
+                            <a
+                                href="{{ url_for('download_certificate', participant_id=item.id) }}"
+                                class="certificate-btn"
+                            >
+                                Download Certificate
+                            </a>
+
+                        {% else %}
+
+                            <div class="certificate-pending">
+                                Certificate will be available after completing
+                                both Check-In and Check-Out.
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p class="empty">No registrations found.</p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <!-- ATTENDANCE HISTORY -->
+
+    <div class="panel">
+
+        <h2>Attendance History</h2>
+
+        {% if registrations %}
+
+            {% for item in registrations %}
+
+                <div class="history-card">
+
+                    <p>
+                        <strong>Workshop:</strong>
+                        {{ item.workshop }}
+                    </p>
+
+                    <p>
+                        <strong>Registration Code:</strong>
+                        {{ item.registration_code }}
+                    </p>
+
+                    {% if item.workshop_session %}
+
+                        <p>
+                            <strong>Session:</strong>
+                            {{ item.workshop_session.session_name }}
+                        </p>
+
+                        <p>
+                            <strong>Session Date:</strong>
+                            {{ item.workshop_session.session_date.strftime('%d-%m-%Y') }}
+                        </p>
+
+                    {% else %}
+
+                        <p>
+                            <strong>Session:</strong>
+                            Session Not Assigned
+                        </p>
+
+                    {% endif %}
+
+                    <p>
+                        <strong>Registration Time:</strong>
+                        {{ item.registered_at|ist_time }}
+                    </p>
+
+                    <p>
+                        <strong>Check-In:</strong>
+
+                        {% if item.checked_in %}
+                            <span class="status completed">Checked In</span>
+                        {% else %}
+                            <span class="status pending">Not Checked In</span>
+                        {% endif %}
+
+                    </p>
+
+                    {% if item.checked_in_at %}
+
+                        <p>
+                            <strong>Check-In Time:</strong>
+                            {{ item.checked_in_at|ist_time }}
+                        </p>
+
+                    {% endif %}
+
+                    <p>
+                        <strong>Check-Out:</strong>
+
+                        {% if item.checked_out %}
+                            <span class="status completed">Checked Out</span>
+                        {% else %}
+                            <span class="status pending">Not Checked Out</span>
+                        {% endif %}
+
+                    </p>
+
+                    {% if item.checked_out_at %}
+
+                        <p>
+                            <strong>Check-Out Time:</strong>
+                            {{ item.checked_out_at|ist_time }}
+                        </p>
+
+                    {% endif %}
+
+                    {% if item.checked_in and item.checked_out %}
+
+                        <p>
+                            <strong>Certificate:</strong>
+                            <span class="status completed">Available</span>
+                        </p>
+
+                    {% else %}
+
+                        <p>
+                            <strong>Certificate:</strong>
+                            <span class="status pending">Not Available</span>
+                        </p>
+
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p class="empty">No attendance history available.</p>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+<script>
+
+    const workshopSelect = document.getElementById("workshopSelect");
+    const sessionSelect = document.getElementById("sessionSelect");
+    const sessionInfo = document.getElementById("sessionInfo");
+    const registerButton = document.getElementById("registerButton");
+
+    const allSessions = Array.from(sessionSelect.options).slice(1);
+
+    workshopSelect.addEventListener("change", function () {
+
+        sessionSelect.innerHTML =
+            '<option value="">-- Select Session --</option>';
+
+        sessionSelect.disabled = true;
+        registerButton.disabled = true;
+        sessionInfo.style.display = "none";
+
+        const selectedWorkshop = this.value;
+
+        if (!selectedWorkshop) return;
+
+        const filteredSessions = allSessions.filter(
+            option => option.dataset.workshop === selectedWorkshop
+        );
+
+        filteredSessions.forEach(option => {
+            sessionSelect.appendChild(option.cloneNode(true));
+        });
+
+        if (filteredSessions.length > 0) {
+
+            sessionSelect.disabled = false;
+
+        } else {
+
+            sessionInfo.style.display = "block";
+            sessionInfo.textContent =
+                "No available sessions for this workshop.";
+
+        }
+
+    });
+
+
+    sessionSelect.addEventListener("change", function () {
+
+        const selectedOption = this.options[this.selectedIndex];
+
+        if (!this.value) {
+
+            sessionInfo.style.display = "none";
+            registerButton.disabled = true;
+            return;
+
+        }
+
+        const capacity = Number(selectedOption.dataset.capacity);
+        const registered = Number(selectedOption.dataset.registered);
+        const remaining = Math.max(capacity - registered, 0);
+
+        sessionInfo.style.display = "block";
+
+        sessionInfo.innerHTML = `
+            <strong>Session:</strong> ${selectedOption.dataset.name}<br>
+            <strong>Date:</strong> ${selectedOption.dataset.date}<br>
+            <strong>Time:</strong> ${selectedOption.dataset.start} - ${selectedOption.dataset.end}<br>
+            <strong>Total Seats:</strong> ${capacity}<br>
+            <strong>Registered:</strong> ${registered}<br>
+            <strong>Available Seats:</strong> ${remaining}
+        `;
+
+        registerButton.disabled = remaining <= 0;
+
+    });
+
+</script>
+
+</body>
+</html>
